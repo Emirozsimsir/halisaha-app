@@ -1,65 +1,106 @@
-import Image from "next/image";
+'use client'
+import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
+import { supabase } from '@/lib/supabase'
+import { Player, Match } from '@/types'
+import PlayerCard from '@/components/ui/PlayerCard'
 
-export default function Home() {
+function AnimatedNumber({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0)
+  useEffect(() => {
+    let start = 0
+    const step = Math.ceil(value / 40)
+    const timer = setInterval(() => {
+      start += step
+      if (start >= value) { setDisplay(value); clearInterval(timer) }
+      else setDisplay(start)
+    }, 30)
+    return () => clearInterval(timer)
+  }, [value])
+  return <span>{display}</span>
+}
+
+export default function Dashboard() {
+  const [players, setPlayers] = useState<Player[]>([])
+  const [lastMatch, setLastMatch] = useState<Match | null>(null)
+
+  useEffect(() => {
+    supabase.from('players').select('*').then(({ data }) => setPlayers(data || []))
+    supabase.from('matches').select('*').order('date', { ascending: false }).limit(1)
+      .then(({ data }) => setLastMatch(data?.[0] || null))
+  }, [])
+
+  const topScorer = players[0] // Gerçek uygulamada gol sayısına göre sıralanır
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen px-4 py-8 max-w-7xl mx-auto">
+      {/* Hero */}
+      <motion.div initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }}
+        className="text-center mb-12">
+        <h1 className="font-['Orbitron'] text-4xl md:text-6xl font-black text-[#00ff88] mb-2">
+          HALIsaha
+        </h1>
+        <p className="text-gray-400 text-lg">7v7 Futbol Platformu</p>
+      </motion.div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-12">
+        {[
+          { label: 'Toplam Oyuncu', value: players.length, icon: '👥' },
+          { label: 'Toplam Maç', value: 24, icon: '⚽' },
+          { label: 'Bu Haftanın Golü', value: 8, icon: '🎯' },
+          { label: 'Asist', value: 5, icon: '🅰️' },
+          { label: 'MVP Oy', value: 143, icon: '🏆' },
+          { label: 'Aktif Oyuncu', value: 14, icon: '🟢' },
+        ].map((stat, i) => (
+          <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.1 }}
+            className="glass rounded-xl p-4 text-center border border-[#00ff8822] hover:border-[#00ff8866] transition-colors">
+            <div className="text-2xl mb-1">{stat.icon}</div>
+            <div className="font-['Orbitron'] text-2xl font-black text-[#00ff88]">
+              <AnimatedNumber value={stat.value} />
+            </div>
+            <div className="text-xs text-gray-400 mt-1">{stat.label}</div>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Son Maç */}
+      {lastMatch && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}
+          className="glass rounded-2xl p-6 mb-12 border border-[#00ff8822] text-center">
+          <h2 className="font-['Orbitron'] text-[#00ff88] text-lg mb-4 font-bold">SON MAÇ</h2>
+          <div className="flex items-center justify-center gap-8">
+            <div>
+              <p className="text-gray-400 text-sm mb-1">Takım A</p>
+              <p className="font-['Orbitron'] text-5xl font-black text-white">{lastMatch.score_team_a}</p>
+            </div>
+            <div className="text-[#00ff88] font-['Orbitron'] text-2xl font-black">VS</div>
+            <div>
+              <p className="text-gray-400 text-sm mb-1">Takım B</p>
+              <p className="font-['Orbitron'] text-5xl font-black text-white">{lastMatch.score_team_b}</p>
+            </div>
+          </div>
+          {lastMatch.winner_team && (
+            <p className="mt-4 text-[#00ff88] font-bold">🏆 Kazanan: {lastMatch.winner_team}</p>
+          )}
+        </motion.div>
+      )}
+
+      {/* Player Cards Slider */}
+      <div>
+        <h2 className="font-['Orbitron'] text-[#00ff88] text-xl font-bold mb-6">OYUNCULAR</h2>
+        <div className="overflow-x-auto pb-4">
+          <div className="flex gap-6" style={{ width: 'max-content' }}>
+            {players.map((player, i) => (
+              <motion.div key={player.id} initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.08 }}>
+                <PlayerCard player={player} />
+              </motion.div>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
     </div>
-  );
+  )
 }
