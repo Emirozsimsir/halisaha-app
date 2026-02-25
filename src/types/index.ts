@@ -2,6 +2,7 @@ export interface Player {
     id: string
     name: string
     photo_url?: string
+    position: 'GK' | 'DEF' | 'MID' | 'FWD'
     shot: number
     pass: number
     pace: number
@@ -18,6 +19,7 @@ export interface Match {
     score_team_a: number
     score_team_b: number
     winner_team?: string
+    mvp?: string
 }
 
 export interface Formation {
@@ -26,4 +28,12 @@ export interface Formation {
     player_id: string
     x_position: number
     y_position: number
+}
+
+export interface About {
+    id: string
+    content: string
+    iban: string
+    location: string
+    price_info: string
 }

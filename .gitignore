@@ -39,3 +39,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+database bilgisi.txt
+halı sha projesi dosya yapısı.txt

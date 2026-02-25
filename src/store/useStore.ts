@@ -1,16 +1,25 @@
 import { create } from 'zustand'
 import { Player, Match } from '@/types'
+import { mockPlayers, mockMatches } from '@/lib/mockData'
 
 interface Store {
     players: Player[]
     matches: Match[]
-    setPlayers: (players: Player[]) => void
-    setMatches: (matches: Match[]) => void
+    teamA: Player[]
+    teamB: Player[]
+    setPlayers: (p: Player[]) => void
+    setMatches: (m: Match[]) => void
+    setTeamA: (p: Player[]) => void
+    setTeamB: (p: Player[]) => void
 }
 
 export const useStore = create<Store>((set) => ({
-    players: [],
-    matches: [],
+    players: mockPlayers,
+    matches: mockMatches,
+    teamA: [],
+    teamB: [],
     setPlayers: (players) => set({ players }),
     setMatches: (matches) => set({ matches }),
+    setTeamA: (teamA) => set({ teamA }),
+    setTeamB: (teamB) => set({ teamB }),
 }))

@@ -3,21 +3,27 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { Player, Match } from '@/types'
-import PlayerCard from '@/components/ui/PlayerCard'
+import CardSlider from '@/components/ui/CardSlider'
 
 function AnimatedNumber({ value }: { value: number }) {
   const [display, setDisplay] = useState(0)
   useEffect(() => {
-    let start = 0
-    const step = Math.ceil(value / 40)
+    let cur = 0
+    const step = Math.max(1, Math.ceil(value / 40))
     const timer = setInterval(() => {
-      start += step
-      if (start >= value) { setDisplay(value); clearInterval(timer) }
-      else setDisplay(start)
-    }, 30)
+      cur += step
+      if (cur >= value) { setDisplay(value); clearInterval(timer) }
+      else setDisplay(cur)
+    }, 28)
     return () => clearInterval(timer)
   }, [value])
   return <span>{display}</span>
+}
+
+const labelStyle = {
+  fontFamily: "'Barlow Condensed', sans-serif",
+  fontSize: '11px', fontWeight: 700, letterSpacing: '0.18em',
+  textTransform: 'uppercase' as const, color: 'var(--text-3)',
 }
 
 export default function Dashboard() {
@@ -30,76 +36,129 @@ export default function Dashboard() {
       .then(({ data }) => setLastMatch(data?.[0] || null))
   }, [])
 
-  const topScorer = players[0] // Gerçek uygulamada gol sayısına göre sıralanır
+  const stats = [
+    { label: 'Toplam Oyuncu', value: players.length, icon: '👥' },
+    { label: 'Toplam Maç', value: 24, icon: '⚽' },
+    { label: 'Bu Hafta Gol', value: 8, icon: '🎯' },
+    { label: 'Asist', value: 5, icon: '🔄' },
+    { label: 'MVP Oy', value: 143, icon: '🏆' },
+    { label: 'Aktif Oyuncu', value: 14, icon: '✦' },
+  ]
 
   return (
-    <div className="min-h-screen px-4 py-8 max-w-7xl mx-auto">
+    <div style={{ maxWidth: '1300px', margin: '0 auto' }}>
+
       {/* Hero */}
-      <motion.div initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }}
-        className="text-center mb-12">
-        <h1 className="font-['Orbitron'] text-4xl md:text-6xl font-black text-[#00ff88] mb-2">
-          HALIsaha
+      <motion.div
+        initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}
+        style={{ marginBottom: '32px' }}
+      >
+        <div style={labelStyle}>Hoşgeldin</div>
+        <h1 style={{
+          fontFamily: "'Barlow Condensed', sans-serif",
+          fontSize: '52px', fontWeight: 900, lineHeight: 1, margin: '6px 0 8px',
+          letterSpacing: '0.04em', color: 'var(--text)',
+        }}>
+          HALI<span style={{ color: 'var(--gold)' }}>SAHA</span>
         </h1>
-        <p className="text-gray-400 text-lg">7v7 Futbol Platformu</p>
+        <p style={{ color: 'var(--text-3)', fontSize: '15px', margin: 0 }}>
+          7v7 Futbol Platformu — Kadro, Diziliş, İstatistik
+        </p>
       </motion.div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-12">
-        {[
-          { label: 'Toplam Oyuncu', value: players.length, icon: '👥' },
-          { label: 'Toplam Maç', value: 24, icon: '⚽' },
-          { label: 'Bu Haftanın Golü', value: 8, icon: '🎯' },
-          { label: 'Asist', value: 5, icon: '🅰️' },
-          { label: 'MVP Oy', value: 143, icon: '🏆' },
-          { label: 'Aktif Oyuncu', value: 14, icon: '🟢' },
-        ].map((stat, i) => (
-          <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-            className="glass rounded-xl p-4 text-center border border-[#00ff8822] hover:border-[#00ff8866] transition-colors">
-            <div className="text-2xl mb-1">{stat.icon}</div>
-            <div className="font-['Orbitron'] text-2xl font-black text-[#00ff88]">
-              <AnimatedNumber value={stat.value} />
+      {/* Stats grid */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+        gap: '10px', marginBottom: '32px',
+      }}>
+        {stats.map((s, i) => (
+          <motion.div key={i}
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.07 }}
+            style={{
+              background: 'var(--bg2)', border: '1px solid var(--border)',
+              borderRadius: '12px', padding: '18px 16px', textAlign: 'center',
+              transition: 'border-color 0.2s',
+            }}
+            className="hover:border-[var(--border-2)]"
+          >
+            <div style={{ fontSize: '22px', marginBottom: '6px' }}>{s.icon}</div>
+            <div style={{
+              fontFamily: "'Barlow Condensed', sans-serif",
+              fontSize: '32px', fontWeight: 900, lineHeight: 1,
+              color: 'var(--gold)',
+            }}>
+              <AnimatedNumber value={s.value} />
             </div>
-            <div className="text-xs text-gray-400 mt-1">{stat.label}</div>
+            <div style={{
+              fontSize: '11px', fontWeight: 600, letterSpacing: '0.08em',
+              color: 'var(--text-3)', marginTop: '4px',
+              fontFamily: "'Barlow Condensed', sans-serif",
+            }}>{s.label}</div>
           </motion.div>
         ))}
       </div>
 
-      {/* Son Maç */}
+      {/* Son maç */}
       {lastMatch && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}
-          className="glass rounded-2xl p-6 mb-12 border border-[#00ff8822] text-center">
-          <h2 className="font-['Orbitron'] text-[#00ff88] text-lg mb-4 font-bold">SON MAÇ</h2>
-          <div className="flex items-center justify-center gap-8">
+        <motion.div
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}
+          style={{
+            background: 'var(--bg2)', border: '1px solid var(--border)',
+            borderRadius: '16px', padding: '28px', marginBottom: '32px', textAlign: 'center',
+          }}
+        >
+          <div style={{ ...labelStyle, marginBottom: '16px' }}>Son Maç</div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '32px' }}>
             <div>
-              <p className="text-gray-400 text-sm mb-1">Takım A</p>
-              <p className="font-['Orbitron'] text-5xl font-black text-white">{lastMatch.score_team_a}</p>
+              <p style={{ ...labelStyle, marginBottom: '6px' }}>Takım A</p>
+              <p style={{
+                fontFamily: "'Barlow Condensed', sans-serif",
+                fontSize: '72px', fontWeight: 900, lineHeight: 1, margin: 0,
+                color: (lastMatch.score_team_a ?? 0) > (lastMatch.score_team_b ?? 0) ? 'var(--gold)' : 'var(--text)',
+              }}>{lastMatch.score_team_a}</p>
             </div>
-            <div className="text-[#00ff88] font-['Orbitron'] text-2xl font-black">VS</div>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+              <span style={{
+                fontFamily: "'Barlow Condensed', sans-serif",
+                fontSize: '22px', fontWeight: 900, color: 'var(--text-3)',
+              }}>VS</span>
+              <span style={{ fontSize: '11px', color: 'var(--text-3)' }}>{lastMatch.date}</span>
+            </div>
             <div>
-              <p className="text-gray-400 text-sm mb-1">Takım B</p>
-              <p className="font-['Orbitron'] text-5xl font-black text-white">{lastMatch.score_team_b}</p>
+              <p style={{ ...labelStyle, marginBottom: '6px' }}>Takım B</p>
+              <p style={{
+                fontFamily: "'Barlow Condensed', sans-serif",
+                fontSize: '72px', fontWeight: 900, lineHeight: 1, margin: 0,
+                color: (lastMatch.score_team_b ?? 0) > (lastMatch.score_team_a ?? 0) ? 'var(--blue)' : 'var(--text)',
+              }}>{lastMatch.score_team_b}</p>
             </div>
           </div>
           {lastMatch.winner_team && (
-            <p className="mt-4 text-[#00ff88] font-bold">🏆 Kazanan: {lastMatch.winner_team}</p>
+            <div style={{
+              marginTop: '16px', display: 'inline-block',
+              padding: '6px 18px', borderRadius: '6px',
+              background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.2)',
+              fontFamily: "'Barlow Condensed', sans-serif",
+              fontSize: '14px', fontWeight: 700, letterSpacing: '0.08em',
+              color: 'var(--gold)',
+            }}>🏆 {lastMatch.winner_team} Kazandı</div>
           )}
         </motion.div>
       )}
 
-      {/* Player Cards Slider */}
+      {/* Player slider */}
       <div>
-        <h2 className="font-['Orbitron'] text-[#00ff88] text-xl font-bold mb-6">OYUNCULAR</h2>
-        <div className="overflow-x-auto pb-4">
-          <div className="flex gap-6" style={{ width: 'max-content' }}>
-            {players.map((player, i) => (
-              <motion.div key={player.id} initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.08 }}>
-                <PlayerCard player={player} />
-              </motion.div>
-            ))}
-          </div>
+        <div style={{ marginBottom: '16px' }}>
+          <div style={labelStyle}>Tüm Oyuncular</div>
+          <h2 style={{
+            fontFamily: "'Barlow Condensed', sans-serif",
+            fontSize: '26px', fontWeight: 800, margin: '2px 0',
+            color: 'var(--text)', letterSpacing: '0.04em',
+          }}>OYUNCU <span style={{ color: 'var(--gold)' }}>KARTLARI</span></h2>
         </div>
+        <CardSlider players={players} />
       </div>
     </div>
   )
